@@ -1,0 +1,1909 @@
+{
+	"info": {
+		"_postman_id": "accounting-system-api-2024",
+		"name": "Accounting System API",
+		"description": "Complete API collection for the Multi-Tenant Accounting System built with Laravel 11.\n\n**Features:**\n- Multi-tenant SaaS architecture\n- Token-based authentication (Laravel Sanctum)\n- Double-entry bookkeeping\n- Automated journal entries\n- AI-ready bill upload processing\n\n**Authentication:**\nAll endpoints (except Register and Login) require a Bearer token in the Authorization header.\n\n**Multi-Tenancy:**\nMost endpoints require an `X-Business-Id` header to specify which business context to operate in.\n\n**Demo Users:**\n- john@example.com / password\n- sarah@example.com / password\n- michael@example.com / password\n- emily@example.com / password\n- david@example.com / password",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{auth_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "auth_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "business_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "customer_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "vendor_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "invoice_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "bill_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "account_id",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "01. Authentication",
+			"item": [
+				{
+					"name": "Register",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('auth_token', response.token);",
+									"    console.log('Auth token saved:', response.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@example.com\",\n    \"password\": \"password123\",\n    \"password_confirmation\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"register"
+							]
+						},
+						"description": "Register a new user account. Returns user data and authentication token."
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('auth_token', response.token);",
+									"    ",
+									"    // Set first business ID if available",
+									"    if (response.businesses && response.businesses.length > 0) {",
+									"        pm.collectionVariables.set('business_id', response.businesses[0].id);",
+									"        console.log('Business ID saved:', response.businesses[0].id);",
+									"    }",
+									"    console.log('Auth token saved:', response.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"john@example.com\",\n    \"password\": \"password\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"login"
+							]
+						},
+						"description": "Login with email and password. Returns user data, authentication token, and list of businesses the user belongs to."
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"logout"
+							]
+						},
+						"description": "Logout and revoke the current authentication token."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/user",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"auth",
+								"user"
+							]
+						},
+						"description": "Get currently authenticated user's profile with their businesses."
+					},
+					"response": []
+				}
+			],
+			"description": "Authentication endpoints using Laravel Sanctum token-based authentication."
+		},
+		{
+			"name": "02. Businesses (Multi-Tenancy)",
+			"item": [
+				{
+					"name": "List All Businesses",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/businesses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses"
+							]
+						},
+						"description": "Get all businesses the authenticated user belongs to or owns."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Business",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('business_id', response.data.id);",
+									"    console.log('Business ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"My New Business\",\n    \"email\": \"business@example.com\",\n    \"phone\": \"+1234567890\",\n    \"address\": \"123 Business St, City, State 12345\",\n    \"tax_id\": \"12-3456789\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/businesses",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses"
+							]
+						},
+						"description": "Create a new business. The authenticated user becomes the owner and a default chart of accounts is automatically created."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Business Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/businesses/{{business_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses",
+								"{{business_id}}"
+							]
+						},
+						"description": "Get details of a specific business."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Business",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Business Name\",\n    \"email\": \"updated@example.com\",\n    \"phone\": \"+1987654321\",\n    \"address\": \"456 New Address, City, State 54321\",\n    \"tax_id\": \"98-7654321\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/businesses/{{business_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses",
+								"{{business_id}}"
+							]
+						},
+						"description": "Update business information."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Business",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/businesses/{{business_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses",
+								"{{business_id}}"
+							]
+						},
+						"description": "Soft delete a business (only owner can delete)."
+					},
+					"response": []
+				},
+				{
+					"name": "Select Active Business",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/businesses/{{business_id}}/select",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"businesses",
+								"{{business_id}}",
+								"select"
+							]
+						},
+						"description": "Set the active business in the session. This determines which business context is used for subsequent requests."
+					},
+					"response": []
+				}
+			],
+			"description": "Business management endpoints for multi-tenant functionality."
+		},
+		{
+			"name": "03. Customers",
+			"item": [
+				{
+					"name": "List Customers",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/customers",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"customers"
+							]
+						},
+						"description": "Get all customers for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Customer",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('customer_id', response.data.id);",
+									"    console.log('Customer ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Acme Corporation\",\n    \"email\": \"contact@acme.com\",\n    \"phone\": \"+1234567890\",\n    \"address\": \"789 Customer Ave, City, State 67890\",\n    \"tax_id\": \"45-6789012\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/customers",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"customers"
+							]
+						},
+						"description": "Create a new customer for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Customer Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/customers/{{customer_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"customers",
+								"{{customer_id}}"
+							]
+						},
+						"description": "Get details of a specific customer including their invoices."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Customer",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Customer Name\",\n    \"email\": \"updated@customer.com\",\n    \"phone\": \"+1987654321\",\n    \"address\": \"Updated Address, City, State 12345\",\n    \"tax_id\": \"99-8877665\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/customers/{{customer_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"customers",
+								"{{customer_id}}"
+							]
+						},
+						"description": "Update customer information."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Customer",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/customers/{{customer_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"customers",
+								"{{customer_id}}"
+							]
+						},
+						"description": "Soft delete a customer."
+					},
+					"response": []
+				}
+			],
+			"description": "Customer management endpoints. Requires X-Business-Id header."
+		},
+		{
+			"name": "04. Vendors",
+			"item": [
+				{
+					"name": "List Vendors",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vendors",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"vendors"
+							]
+						},
+						"description": "Get all vendors for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Vendor",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('vendor_id', response.data.id);",
+									"    console.log('Vendor ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Office Supplies Inc\",\n    \"email\": \"sales@officesupplies.com\",\n    \"phone\": \"+1234567890\",\n    \"address\": \"321 Vendor Blvd, City, State 11111\",\n    \"tax_id\": \"22-3344556\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/vendors",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"vendors"
+							]
+						},
+						"description": "Create a new vendor for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Vendor Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vendors/{{vendor_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"vendors",
+								"{{vendor_id}}"
+							]
+						},
+						"description": "Get details of a specific vendor including their bills."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Vendor",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Vendor Name\",\n    \"email\": \"updated@vendor.com\",\n    \"phone\": \"+1555666777\",\n    \"address\": \"Updated Vendor Address\",\n    \"tax_id\": \"88-9900112\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/vendors/{{vendor_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"vendors",
+								"{{vendor_id}}"
+							]
+						},
+						"description": "Update vendor information."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Vendor",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/vendors/{{vendor_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"vendors",
+								"{{vendor_id}}"
+							]
+						},
+						"description": "Soft delete a vendor."
+					},
+					"response": []
+				}
+			],
+			"description": "Vendor management endpoints. Requires X-Business-Id header."
+		},
+		{
+			"name": "05. Chart of Accounts",
+			"item": [
+				{
+					"name": "List All Accounts",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts"
+							]
+						},
+						"description": "Get all accounts in the chart of accounts for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "List Accounts by Type",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts?type=Asset",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts"
+							],
+							"query": [
+								{
+									"key": "type",
+									"value": "Asset",
+									"description": "Account type: Asset, Liability, Equity, Revenue, or Expense"
+								}
+							]
+						},
+						"description": "Filter accounts by type (Asset, Liability, Equity, Revenue, Expense)."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Account",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('account_id', response.data.id);",
+									"    console.log('Account ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"code\": \"5400\",\n    \"name\": \"Marketing Expenses\",\n    \"type\": \"Expense\",\n    \"description\": \"Expenses related to marketing and advertising\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts"
+							]
+						},
+						"description": "Create a new account in the chart of accounts. Account code must be unique within the business."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Account Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts/{{account_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts",
+								"{{account_id}}"
+							]
+						},
+						"description": "Get details of a specific account including journal entry lines."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Account",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Updated Account Name\",\n    \"description\": \"Updated description\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts/{{account_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts",
+								"{{account_id}}"
+							]
+						},
+						"description": "Update account information. System accounts and account codes cannot be modified."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Account",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/chart-of-accounts/{{account_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"chart-of-accounts",
+								"{{account_id}}"
+							]
+						},
+						"description": "Soft delete an account. System accounts cannot be deleted."
+					},
+					"response": []
+				}
+			],
+			"description": "Chart of Accounts management. Each business gets 23 default accounts upon creation."
+		},
+		{
+			"name": "06. Journal Entries",
+			"item": [
+				{
+					"name": "List Journal Entries",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/journal-entries",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"journal-entries"
+							]
+						},
+						"description": "Get all journal entries for the selected business, including automated entries created by invoices and bills."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Manual Journal Entry",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"date\": \"2024-01-15\",\n    \"description\": \"Manual adjustment for bank reconciliation\",\n    \"lines\": [\n        {\n            \"account_id\": 1,\n            \"type\": \"Debit\",\n            \"amount\": 500.00,\n            \"description\": \"Bank fees adjustment\"\n        },\n        {\n            \"account_id\": 10,\n            \"type\": \"Credit\",\n            \"amount\": 500.00,\n            \"description\": \"Expense recognition\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/journal-entries",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"journal-entries"
+							]
+						},
+						"description": "Create a manual journal entry. The sum of debits must equal the sum of credits (double-entry bookkeeping). Minimum 2 lines required."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Journal Entry Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/journal-entries/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"journal-entries",
+								"1"
+							]
+						},
+						"description": "Get details of a specific journal entry including all its lines and related model (invoice/bill if applicable)."
+					},
+					"response": []
+				}
+			],
+			"description": "Journal entry management. Entries can be created manually or automatically via invoice/bill observers."
+		},
+		{
+			"name": "07. Invoices (Sales)",
+			"item": [
+				{
+					"name": "List Invoices",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/invoices",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices"
+							]
+						},
+						"description": "Get all invoices for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "List Invoices by Status",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/invoices?status=Sent",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Sent",
+									"description": "Filter by status: Draft, Sent, Paid, Void"
+								}
+							]
+						},
+						"description": "Filter invoices by status (Draft, Sent, Paid, Void)."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Invoice",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('invoice_id', response.data.id);",
+									"    console.log('Invoice ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"customer_id\": 1,\n    \"invoice_number\": \"INV-2024-001\",\n    \"issue_date\": \"2024-01-20\",\n    \"due_date\": \"2024-02-20\",\n    \"status\": \"Draft\",\n    \"notes\": \"Thank you for your business\",\n    \"lines\": [\n        {\n            \"description\": \"Web Development Services\",\n            \"quantity\": 40,\n            \"unit_price\": 100.00,\n            \"tax_rate\": 0.10\n        },\n        {\n            \"description\": \"Hosting Services (1 year)\",\n            \"quantity\": 1,\n            \"unit_price\": 500.00,\n            \"tax_rate\": 0.10\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/invoices",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices"
+							]
+						},
+						"description": "Create a new invoice. Totals are calculated automatically. Invoice number is auto-generated if not provided."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Invoice Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/invoices/{{invoice_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices",
+								"{{invoice_id}}"
+							]
+						},
+						"description": "Get details of a specific invoice including line items, customer info, and related journal entries."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Invoice",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Sent\",\n    \"notes\": \"Updated invoice - payment due in 30 days\",\n    \"lines\": [\n        {\n            \"description\": \"Updated Web Development Services\",\n            \"quantity\": 45,\n            \"unit_price\": 100.00,\n            \"tax_rate\": 0.10\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/invoices/{{invoice_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices",
+								"{{invoice_id}}"
+							]
+						},
+						"description": "Update invoice. When status changes to 'Sent', a journal entry is automatically created (DR: Accounts Receivable, CR: Sales Revenue). When status changes to 'Paid', another journal entry is created (DR: Cash, CR: Accounts Receivable)."
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Invoice as Sent",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Sent\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/invoices/{{invoice_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices",
+								"{{invoice_id}}"
+							]
+						},
+						"description": "Change invoice status to Sent. This automatically creates a journal entry: DR Accounts Receivable, CR Sales Revenue."
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Invoice as Paid",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Paid\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/invoices/{{invoice_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices",
+								"{{invoice_id}}"
+							]
+						},
+						"description": "Change invoice status to Paid. This automatically creates a journal entry: DR Cash, CR Accounts Receivable."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Invoice",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/invoices/{{invoice_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"invoices",
+								"{{invoice_id}}"
+							]
+						},
+						"description": "Soft delete an invoice."
+					},
+					"response": []
+				}
+			],
+			"description": "Invoice management with automated journal entry creation. Status changes trigger accounting entries automatically."
+		},
+		{
+			"name": "08. Bills (Expenses)",
+			"item": [
+				{
+					"name": "List Bills",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/bills",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills"
+							]
+						},
+						"description": "Get all bills for the selected business."
+					},
+					"response": []
+				},
+				{
+					"name": "List Bills by Status",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/bills?status=Approved",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills"
+							],
+							"query": [
+								{
+									"key": "status",
+									"value": "Approved",
+									"description": "Filter by status: Draft, Approved, Paid, Void"
+								}
+							]
+						},
+						"description": "Filter bills by status (Draft, Approved, Paid, Void)."
+					},
+					"response": []
+				},
+				{
+					"name": "Create Bill",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    const response = pm.response.json();",
+									"    pm.collectionVariables.set('bill_id', response.data.id);",
+									"    console.log('Bill ID saved:', response.data.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"vendor_id\": 1,\n    \"bill_number\": \"BILL-2024-001\",\n    \"bill_date\": \"2024-01-20\",\n    \"due_date\": \"2024-02-20\",\n    \"status\": \"Draft\",\n    \"notes\": \"Office supplies purchase\",\n    \"lines\": [\n        {\n            \"description\": \"Office Supplies - Printer Paper\",\n            \"quantity\": 10,\n            \"unit_price\": 25.00,\n            \"tax_rate\": 0.08\n        },\n        {\n            \"description\": \"Office Supplies - Ink Cartridges\",\n            \"quantity\": 5,\n            \"unit_price\": 45.00,\n            \"tax_rate\": 0.08\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/bills",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills"
+							]
+						},
+						"description": "Create a new bill. Totals are calculated automatically. Bill number is auto-generated if not provided."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Bill Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/bills/{{bill_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills",
+								"{{bill_id}}"
+							]
+						},
+						"description": "Get details of a specific bill including line items, vendor info, and related journal entries."
+					},
+					"response": []
+				},
+				{
+					"name": "Update Bill",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Approved\",\n    \"notes\": \"Approved for payment\",\n    \"lines\": [\n        {\n            \"description\": \"Updated Office Supplies\",\n            \"quantity\": 12,\n            \"unit_price\": 25.00,\n            \"tax_rate\": 0.08\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/bills/{{bill_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills",
+								"{{bill_id}}"
+							]
+						},
+						"description": "Update bill. When status changes to 'Approved', a journal entry is automatically created (DR: Expense, CR: Accounts Payable). When status changes to 'Paid', another journal entry is created (DR: Accounts Payable, CR: Cash)."
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Bill as Approved",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Approved\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/bills/{{bill_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills",
+								"{{bill_id}}"
+							]
+						},
+						"description": "Change bill status to Approved. This automatically creates a journal entry: DR Expense, CR Accounts Payable."
+					},
+					"response": []
+				},
+				{
+					"name": "Mark Bill as Paid",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"status\": \"Paid\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/bills/{{bill_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills",
+								"{{bill_id}}"
+							]
+						},
+						"description": "Change bill status to Paid. This automatically creates a journal entry: DR Accounts Payable, CR Cash."
+					},
+					"response": []
+				},
+				{
+					"name": "Delete Bill",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/bills/{{bill_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"bills",
+								"{{bill_id}}"
+							]
+						},
+						"description": "Soft delete a bill."
+					},
+					"response": []
+				}
+			],
+			"description": "Bill management with automated journal entry creation. Status changes trigger accounting entries automatically."
+		},
+		{
+			"name": "09. File Uploads (AI Processing)",
+			"item": [
+				{
+					"name": "Upload Bill Document",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": [],
+									"description": "PDF, PNG, JPG of bill/receipt (max 10MB)"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/upload/bill",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"upload",
+								"bill"
+							]
+						},
+						"description": "Upload a bill document (PDF, PNG, JPG) for AI processing. File is stored in S3 and a background job is queued for AI extraction. This is ready for FastAPI integration."
+					},
+					"response": []
+				},
+				{
+					"name": "List Uploads",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/uploads",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"uploads"
+							]
+						},
+						"description": "Get all uploads for the selected business with their processing status (Pending, Processing, Completed, Failed)."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Upload Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/uploads/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"uploads",
+								"1"
+							]
+						},
+						"description": "Get details of a specific upload including processing status and extracted data."
+					},
+					"response": []
+				}
+			],
+			"description": "File upload endpoints with AI processing queue. Ready for FastAPI integration at app/Jobs/ProcessBillUploadJob.php lines 34-50."
+		},
+		{
+			"name": "10. Reports",
+			"item": [
+				{
+					"name": "Profit & Loss Statement",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/reports/profit-loss?start_date=2024-01-01&end_date=2024-12-31",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"reports",
+								"profit-loss"
+							],
+							"query": [
+								{
+									"key": "start_date",
+									"value": "2024-01-01",
+									"description": "Report start date (YYYY-MM-DD)"
+								},
+								{
+									"key": "end_date",
+									"value": "2024-12-31",
+									"description": "Report end date (YYYY-MM-DD)"
+								}
+							]
+						},
+						"description": "Generate Profit & Loss statement (Income Statement) for a date range. Shows Revenue and Expense accounts with net profit/loss calculation."
+					},
+					"response": []
+				},
+				{
+					"name": "Balance Sheet",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json",
+								"type": "text"
+							},
+							{
+								"key": "X-Business-Id",
+								"value": "{{business_id}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/reports/balance-sheet?as_of_date=2024-12-31",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"reports",
+								"balance-sheet"
+							],
+							"query": [
+								{
+									"key": "as_of_date",
+									"value": "2024-12-31",
+									"description": "Balance sheet as-of date (YYYY-MM-DD)"
+								}
+							]
+						},
+						"description": "Generate Balance Sheet as of a specific date. Shows Assets, Liabilities, and Equity with the accounting equation (Assets = Liabilities + Equity)."
+					},
+					"response": []
+				}
+			],
+			"description": "Financial reporting endpoints. Generates real-time reports based on journal entries."
+		}
+	]
+}

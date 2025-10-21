@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php -r \"try { $pdo = new PDO(''mysql:host=127.0.0.1'', ''root'', ''''); echo ''MySQL is running''; } catch (Exception $e) { echo ''MySQL not running''; exit(1); }\")",
+      "Bash(php check_mysql.php)",
+      "Bash(php artisan migrate:fresh --seed --force)",
+      "Bash(php artisan vendor:publish --provider=\"Laravel\\Sanctum\\SanctumServiceProvider\")",
+      "Bash(php artisan migrate)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
